@@ -1,0 +1,64 @@
+﻿name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build deps
+        run: pip install -r requirements.txt nuitka zstandard
+
+      - name: Build with Nuitka
+        shell: pwsh
+        run: |
+          python -m nuitka main.py `
+            --mode=onefile `
+            --mingw64 `
+            --low-memory `
+            --assume-yes-for-downloads `
+            --enable-plugin=pyside6 `
+            --windows-console-mode=disable `
+            --windows-icon-from-ico=assets/ydown.ico `
+            --product-name=YDown `
+            --file-description="YDown - YouTube Video & Audio Downloader" `
+            --file-version=1.0.0 `
+            --product-version=1.0.0 `
+            --output-dir=dist `
+            --output-filename=YDown.exe `
+            --remove-output
+
+      - name: Compute SHA-256 and write manifest
+        shell: pwsh
+        run: |
+          $exe  = 'dist\YDown.exe'
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item -LiteralPath $exe).Length
+          [ordered]@{
+            version = "${{ github.ref_name }}"
+            sha256  = $hash
+            size    = $size
+          } | ConvertTo-Json | Set-Content -LiteralPath 'dist\latest.json' -Encoding utf8
+          Write-Host "sha256 = $hash"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/YDown.exe
+            dist/latest.json
+          generate_release_notes: true
+          fail_on_unmatched_files: true
