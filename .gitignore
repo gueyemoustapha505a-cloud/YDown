@@ -1,0 +1,22 @@
+﻿# Build artifacts
+build/
+dist/
+*.build/
+*.dist/
+*.onefile-build/
+main.build/
+main.dist/
+main.onefile-build/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Venv
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
